@@ -1,4 +1,4 @@
-HGHR provides many new setup options that can be used to fine-tune or eliminate the appearance of hostile villagers as or following a reward.
+HGHR provides many new setup options that alter the functionality of the `HostileVillagers.lua` gameplay script. These options can be used to fine-tune or eliminate the appearance of hostile villagers as or following a reward, in both single-player and multi-player games.
 
 ## No Hostiles As Reward
 When this setup option is enabled, the Hostiles type and **ALL** of its subtypes will have their Weight set to zero (0), which will prevent hostile villagers from being received as a reward. This will not otherwise impact hostiles **AFTER** a reward.
