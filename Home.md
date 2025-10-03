@@ -1,5 +1,7 @@
 Hostile Goody Hut Rewards (HGHR) for Civilization VI is a mod that introduces hostile units as potential Tribal Village rewards. Additionally, hostile units may appear following other rewards.
 
+HGHR alters Ingame components to produce hostile (Barbarian) units, as well as Frontend components to define the circumstances in which hostile units are produced. Hostile units can be produced as a Tribal Village reward, or following a non-hostile reward, and are placed in appropriate locations by the `HostileVillagers.lua` Havok gameplay script.
+
 HGHR is compatible with single- and multi-player games for all official rulesets.
 
 In addition to the default game mode, HGHR is compatible with the following official game modes:
