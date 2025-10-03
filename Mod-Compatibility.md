@@ -1,4 +1,4 @@
-HGHR does not override any existing official Frontend or Ingame assets. It does provide new entries within existing database tables, as well as new assets in the form of new database tables and its gameplay script. Conflicts **WILL** arise if a community mod uses any similarly-named assets.
+HGHR does not override any existing official Frontend or Ingame assets. It does provide new entries within existing database tables, as well as new assets in the form of new database tables and the `HostileVillagers.lua` gameplay script. Conflicts **WILL** arise if a community mod uses any similarly-named assets.
 
 HGHR is fundamentally incompatible with [Enhanced Goodies and Hostile Villagers (EGHV)](https://github.com/yofabronecoforo/C6EGHV) and will be disabled if that mod is present and enabled.
 
@@ -6,7 +6,7 @@ Some community mods will allow HGHR to provide additional functionality.
 
 ## Enhanced Community FrontEnd
 When [Enhanced Community FrontEnd (ECFE)](https://github.com/yofabronecoforo/C6ECFE) is installed and enabled, the following additional functionality is provided:
-- When the Logging Verbosity setup option is appropriately configured at game start, HGHR's gameplay script will produce far more log output. This is useful for debugging and troubleshooting, or for just taking a peek under the hood, and has no effect on actual gameplay.
+- When the Logging Verbosity setup option is appropriately configured at game start, the gameplay script will produce far more log output. This is useful for debugging and troubleshooting, or for just taking a peek under the hood, and has no effect on actual gameplay.
 
 ## Enhanced Goody Hut Setup
 When [Enhanced Goody Hut Setup (EGHS)](https://github.com/yofabronecoforo/C6EGHS) is installed and enabled, the following additional functionality is provided:
