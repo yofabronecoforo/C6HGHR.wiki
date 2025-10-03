@@ -1,6 +1,3 @@
-
-
-## Hostile Villagers
 Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as subtypes of a new Hostiles type within the game's Tribal Village reward system. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary. There are twenty-four (24) unique subtypes, which are products of four (4) hostility levels and six (6) promotion classes:
 
 | Hostility Level (Weight) | Anti-Cavalry | Heavy Cavalry | Light Cavalry | Melee | Ranged | Recon | Number of Units | Barbarian Outpost |
@@ -10,7 +7,7 @@ Although they cannot be executed directly by the game engine, internally Hostile
 | High (15) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | 3 | :x: |
 | Maximum (5) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | 3 | :white_check_mark: |
 
-### How It Works
+## How It Works
 The gameplay script operates on **ALL** rewards provided by the Tribal Village reward system. It does this by capturing the arguments supplied to the following relevant ingame Events whenever a reward is triggered:
 - Events.GoodyHutReward
 - Events.ImprovementActivated
@@ -24,7 +21,7 @@ Arguments supplied to these Events are stored as tables within a unique tracker 
 4. If the consolidated arguments indicate a reward received from a Barbarian Outpost, e.g. due to Gilgamesh's Leader trait, the gameplay script will perform no further action on this reward.
 5. If the gameplay script has not halted processing on this reward at this point, it will perform a [hostility check](#hostility-check) as described below.
 
-### Hostility Check
+## Hostility Check
 To hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession, villager hostility is a pseudorandom value calculated from several factors, including:
 - The Game random seed value
 - The Map random seed value
@@ -40,7 +37,7 @@ To hopefully eliminate the potential for MP desync due to the possibility of mul
 
 The calculated hostility value is compared to an internal threshold value. When hostility is less than the threshold, the gameplay script will perform no further action on this reward. Otherwise, it will select and execute a hostile reward with the hostility level indicated by the [Hostility Level After Reward](#hostility-level-after-reward) setup option.
 
-### Hostile Placement
+## Hostile Placement
 A hostile unit will only be placed on a plot that meets **ALL** of the following criteria:
 
 - **IS NOT** impassable
