@@ -1,4 +1,4 @@
-HGHR alters Ingame components to produce hostile (Barbarian) units, as well as Frontend components to define the circumstances in which hostile units are produced. Hostile units can be produced as a Tribal Village reward, or following a non-hostile reward, and are placed in appropriate locations by the `HostileVillagers.lua` Havok gameplay script.
+
 
 ## Hostile Villagers
 Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as subtypes of a new Hostiles type within the game's Tribal Village reward system. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary. There are twenty-four (24) unique subtypes, which are products of four (4) hostility levels and six (6) promotion classes:
