@@ -1,4 +1,4 @@
-Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as subtypes of a new Hostiles type within the game's Tribal Village reward system. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary. There are twenty-four (24) unique subtypes, which are products of four (4) hostility levels and six (6) promotion classes:
+Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as subtypes of a new Hostiles type within the game's Tribal Village reward system. This allows the `HostileVillagers.lua` gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary. There are twenty-four (24) unique subtypes, which are products of four (4) hostility levels and six (6) promotion classes:
 
 | Hostility Level (Weight) | Anti-Cavalry | Heavy Cavalry | Light Cavalry | Melee | Ranged | Recon | Number of Units | Barbarian Outpost |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
