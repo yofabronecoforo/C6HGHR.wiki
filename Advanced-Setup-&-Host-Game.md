@@ -1,47 +1,60 @@
-HGHR provides many new setup options that alter the functionality of the `HostileVillagers.lua` gameplay script. These options can be used to fine-tune or eliminate the appearance of hostile villagers as or following a reward, in both single-player and multi-player games.
+HGHR provides many new Frontend setup options related to hostile villagers. It also changes some existing setup options. These options can alter elements within the Ingame database, which the `HostileVillagers.lua` gameplay script uses to determine the placement of hostile unit(s) whenever a Tribal Village is activated. Thus, the appearance of hostile villagers either **AS** or **AFTER** a reward can be fine-tuned or outright eliminated, in both single-player and multi-player games.
+
+>[!NOTE]
+>To see how the new and/or existing Ingame database elements and gameplay script work to produce hostile unit(s), please refer to [Hostile Villagers]().
 
 ## No Hostiles As Reward
-When this setup option is enabled, the Hostiles type and **ALL** of its subtypes will have their Weight set to zero (0), which will prevent hostile villagers from being received as a reward. This will not otherwise impact hostiles **AFTER** a reward.
+New setup option. When this option is enabled, the Hostiles type and **ALL** of its subtypes will have their Weights set to zero (0) within the Ingame database. This will override any other setup options which may affect the Weights of such (sub)types, and will prevent hostile villagers from being received **AS** a reward from a Tribal Village.
 
-When this setup option is enabled, and the [No Hostiles After Reward](#no-hostiles-after-reward) setup option is **ALSO** enabled, the gameplay script will be disabled. This will not otherwise impact Barbarians.
+>[!WARNING]
+>When this option and the [No Hostiles After Reward](#no-hostiles-after-reward) option are **BOTH** enabled, the gameplay script will be **DISABLED**.
 
 The default setting is disabled.
 
 ## No Hostiles After Reward
-When this setup option is enabled, post-reward hostility checks will be disabled, and hostile villagers **WILL NOT** appear following **ANY** non-hostile reward. This will not otherwise impact hostiles **AS** a reward.
+New setup option. When this option is enabled, the gameplay script's post-reward hostility check will be disabled. This will override any other setup options which may affect the hostility check, and will prevent hostile villagers from appearing **AFTER** any non-hostile reward from a Tribal Village.
 
-When this setup option is enabled, and the [No Hostiles As Reward](#no-hostiles-as-reward) setup option is **ALSO** enabled, the gameplay script will be disabled. This will not otherwise impact Barbarians.
-
-When this setup option is enabled, it will override the [No Hostiles After Meteor Strike](#no-hostiles-after-meteor-strike) setup option when the Gathering Storm ruleset is in use.
+>[!WARNING]
+>When this option and the [No Hostiles As Reward](#no-hostiles-as-reward) option are **BOTH** enabled, the gameplay script will be **DISABLED**.
 
 The default setting is disabled.
 
 ## No Hostiles After Meteor Strike
-When this setup option is enabled, the gameplay script will not perform a hostility check following a reward received from the Meteor Strike random ingame Event.
+New setup option. When this option is enabled, the gameplay script will not perform a hostility check following a reward received from the Meteor Strike random Event.
 
-When this setup option is disabled, it will be superceded by the [No Hostiles After Reward](#no-hostiles-after-reward) setup option when that option is enabled.
+>[!WARNING]
+>This option will be superceded by the [No Hostiles After Reward](#no-hostiles-after-reward) option when that option is enabled.
 
-This setup option requires the Gathering Storm ruleset, and will be hidden when a different ruleset is selected.
+This option requires the Gathering Storm ruleset, and will be hidden when a different ruleset is selected.
 
 The default setting is enabled.
 
 ## Hostiles Type Weight Multiplier
-At game start, the Weight of the Hostiles type will be multiplied by the value of this setup option. Greater values increase the likelihood that a hostile reward will be provided by a Tribal Village.
+New setup option. This option controls the Weight of the Hostiles "reward" type relative to other available and enabled Tribal Village reward types. At game start, the Weight of the Hostiles type will be multiplied by the value of this option. Greater values increase the likelihood that a Hostiles type "reward" will be provided by a Tribal Village.
+
+>[!WARNING]
+>This option further affects any other setup option that alters the Weight of the Hostiles type. As an example, if another option changes the Weight of the Hostiles type to 200, and then this option is set to three (3), the resulting Weight of the Hostiles type will be 600. Exercise caution.
 
 The default setting is one (1).
 
 ## Base Villager Hostility Modifier
-This setup option alters the post-reward hostility check. Greater values increase the likelihood of a successful check; at 100, hostile villagers are guaranteed to appear after **ANY** non-hostile reward, regardless of any other factors used to determine villager hostility.
+New setup option. This option alters the "base" modifier used by the gameplay script's post-reward hostility check. Greater values increase the likelihood of a successful check; at 100, hostile villagers are guaranteed to appear after **ANY** non-hostile reward, regardless of difficulty, era, reward rarity, or any other factors used to determine villager hostility.
 
 The default setting is zero (0).
 
 ## Hostility Level After Reward
-This setup option determines the valid hostility level(s) of any hostile villagers that appear following a **NON**-hostile reward. Select "Random" to allow the hostility level to be determined by the hostility check. Select any other option to force that hostility level to apply to any successful hostility check.
+New setup option. This option determines the hostility level of any hostile villagers that appear following a successful hostility check after a **NON**-hostile reward. Select "Random" to allow the hostility level to be determined by the hostility check. Select any other option to force that hostility level to apply to **ANY** and **ALL** successful hostility checks.
 
 The default setting is Random.
 
 ## No Barbarians
-When this setup option is enabled, the gameplay script will be disabled, and will not produce any hostile units, either **AS** or **AFTER** a reward. This will override other hostiles-related options. The tooltip for this option has been updated to reflect this.
+Existing setup option. When this option is enabled, the gameplay script will be **DISABLED**. Hostile villagers, whether **AS** or **AFTER** a reward, **WILL NOT** be produced. This will override other hostiles-related options. The tooltip for this option has been updated to reflect this.
+
+>[!NOTE]
+>Enabling this option will not otherwise affect Tribal Villages when the [No Tribal Villages](#no-tribal-villages) option is not also enabled.
 
 ## No Tribal Villages
-When this setup option is enabled, the gameplay script will be disabled, and will not produce any hostile units, either **AS** or **AFTER** a reward. This will override other hostiles-related options. The tooltip for this option has been updated to reflect this.
+Existing setup option. When this option is enabled, the gameplay script will be **DISABLED**. Hostile villagers, whether **AS** or **AFTER** a reward, **WILL NOT** be produced. This will override other hostiles-related options. The tooltip for this option has been updated to reflect this.
+
+>[!NOTE]
+>Enabling this option will not otherwise affect Barbarians when the [No Barbarians](#no-barbarians) option is not also enabled.
