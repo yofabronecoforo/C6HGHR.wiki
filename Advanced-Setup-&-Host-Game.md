@@ -1,7 +1,7 @@
 HGHR provides many new Frontend setup options related to hostile villagers. It also changes some existing setup options. These options can alter elements within the Ingame database, which the `HostileVillagers.lua` gameplay script uses to determine the placement of hostile unit(s) whenever a Tribal Village is activated. Thus, the appearance of hostile villagers either **AS** or **AFTER** a reward can be fine-tuned or outright eliminated, in both single-player and multi-player games.
 
 >[!NOTE]
->To see how the new and/or existing Ingame database elements and gameplay script work to produce hostile unit(s), please refer to [Hostile Villagers](https://github.com/yofabronecoforo/C6HGHR/wiki/Hostile-Villagers).
+>To see how the new and/or existing Ingame database elements and gameplay script work to produce hostile unit(s), please refer to [How It Works](https://github.com/yofabronecoforo/C6HGHR/wiki/How-It-Works).
 
 ## No Hostiles As Reward
 New setup option. When this option is enabled, the Hostiles type and **ALL** of its subtypes will have their Weights set to zero (0) within the Ingame database. This will override any other setup options which may affect the Weights of such (sub)types, and will prevent hostile villagers from being received **AS** a reward from a Tribal Village.
