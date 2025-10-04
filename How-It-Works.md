@@ -1,3 +1,13 @@
+HGHR utilizes several techniques to implement hostile villagers; these include:
+- New and existing Frontend setup options
+- New and existing Ingame database elements
+- The `HostileVillagers.lua` gameplay script
+
+Together, these control where and when hostile villager unit(s) are produced when a Tribal Village is activated.
+
+The new and existing Frontend options are documented [here](https://github.com/yofabronecoforo/C6HGH4/wiki/Advanced-Setup-&-Host-Game); the Ingame database elements and gameplay script are documented below.
+
+## Hostile Villager (Sub)Types
 Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as subtypes of a new Hostiles type within the game's Tribal Village reward system. This allows the `HostileVillagers.lua` gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary. There are twenty-four (24) unique subtypes, which are products of four (4) hostility levels and six (6) promotion classes:
 
 | Hostility Level (Weight) | Anti-Cavalry | Heavy Cavalry | Light Cavalry | Melee | Ranged | Recon | Number of Units | Barbarian Outpost |
