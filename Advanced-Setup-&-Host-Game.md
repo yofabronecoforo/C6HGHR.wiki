@@ -36,15 +36,18 @@ This option requires the Gathering Storm ruleset, and will be hidden when a diff
 The default setting is enabled.
 
 ## Hostiles Type Weight Multiplier
-New setup option. This option controls the Weight of the Hostiles "reward" type relative to other available and enabled Tribal Village reward types. The default Weight of the Hostiles type is one hundred (100); at game start, the (adjusted) Weight of the Hostiles type will be multiplied by the value of this option. Greater values increase the likelihood that a Hostiles type "reward" will be provided by a Tribal Village.
+New setup option. This option alters the Weight of the Hostiles type, which will be multiplied by the value of this option at game start. Greater values will increase the Weight of the Hostiles type.
+
+>[!NOTE]
+>The default Weight of the Hostiles type is one hundred (100), but it is possible for this value to be altered by other setup options not provided by HGHR. This option will be applied to the Weight **AFTER** any other adjustments are made, and the final Weight relative to the Weights of other active types indicates how frequently a Hostile reward will be received from a Tribal Village compared to rewards of other types. Altogether, the potential exists to either decrease the overall likelihood of receiving a Hostile reward, or to **GREATLY** increase it.
 
 >[!WARNING]
->This option further affects any other setup option that alters the Weight of the Hostiles type. As an example, if another option changes the Weight of the Hostiles type to 200, and then this option is set to 3, the final adjusted Weight of the Hostiles type will be 600. This has the potential to greatly increase the frequency with which hostile "rewards" are received compared to other types. Exercise caution.
+>Reread the note above. Exercise caution.
 
 The default setting is one (1).
 
 ## Base Villager Hostility Modifier
-New setup option. This option alters the "base" modifier used by the gameplay script's post-reward hostility check. Greater values increase the likelihood of a successful check; at 100, hostile villagers are guaranteed to appear after **ANY** non-hostile reward, regardless of difficulty, era, reward rarity, or any other factors used to determine villager hostility.
+New setup option. This option alters the "base" modifier used by the gameplay script's post-reward hostility check. Greater values increase the likelihood of a successful check; at 100, hostile villagers are guaranteed to appear after **ANY** non-hostile reward, regardless of difficulty, era, reward Weight, or any other factors used to determine villager hostility.
 
 The default setting is zero (0).
 
