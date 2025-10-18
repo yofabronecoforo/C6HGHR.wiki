@@ -49,20 +49,32 @@ Moving on, the first Event that fires for a given reward will be referred to as 
 5. If the gameplay script has not halted processing on this reward at this point, it will perform a [hostility check](#hostility-check) as described below.
 
 ## Hostility Check
-To hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession, villager hostility is a pseudorandom value calculated from several factors, including:
+To hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession, villager hostility is the result of a formula that produces a pseudorandom value calculated from several factors.
+
+First, the sum of the following values is obtained:
 - The Game random seed value
 - The Map random seed value
-- The current Turn
-- All Event arguments for the reward being processed
-- The activating Player's Difficulty level
-- The current Game or Player Era
-- The difference between the greatest combat strength of potential hostile units for the current Era and one of the following:
-    1. The combat strength of the activating Unit, when it is a combat unit; or
-    2. The negative average combat strength of potential hostile units for the current Era
-- The difference between double the greatest Weight value among subtypes of the indicated reward's type and the Weight value of the indicated reward
-- The total number of Players present
 
-The calculated hostility value is compared to an internal threshold value. When hostility is less than the threshold, the gameplay script will perform no further action on this reward. Otherwise, it will select and execute a hostile reward with the hostility level indicated by the [Hostility Level After Reward](#hostility-level-after-reward) setup option.
+This produces a hostile seed value that is generally static for a given game.
+
+Next, the sum of the following values is obtained:
+- The hash of the received reward's Type as defined in the `GoodyHuts` table and calculated by `DB.MakeHash()`
+- The hash of the received reward's Subtype as defined in the `GoodyHutSubTypes` table and calculated by `DB.MakeHash()`
+- The map X- and Y-coordinates where the activation occurred
+- The ID of the activating Player and Unit; one or both of these values may be -1
+- The database Index of the activated Improvement
+- The current Turn
+
+This produces a divisor that is generally unique for any given reward. The seed value obtained above is then divided by this divisor, and the remainder of that operation is divided by the internal hostility `threshold` value to obtain a `random` modifier value.
+
+Then, the following values are obtained:
+- A `base` value, which equals the product of the Difficulty and current Era, plus the value of the [Base Hostility Modifier]() setup option
+- A `discovery` modifier, which is determined by identifying the maximum combat strength of units for the current Era, and subtracting from that value either:
+    - For a combat Unit, the combat strength of the Unit; -OR-
+    - For a non-combat Unit, or an activation by border expansion, the negative average combat strength of units for the current Era
+- A `reward` modifier, which is determined by identifying the greatest Weight value among all Subtypes of the received reward Type, doubling that value, and subtracting from it the Weight of the received reward Subtype
+
+Finally, villager `hostility` is calculated as `base + discovery + reward + random`. If `hostility < threshold`, the gameplay script will perform no further action on this reward. Otherwise, it will select and execute a hostile reward with the hostility level indicated by the [Hostility Level After Reward](#hostility-level-after-reward) setup option.
 
 ## Hostile Placement
 A hostile unit will only be placed on a plot that meets **ALL** of the following criteria:
