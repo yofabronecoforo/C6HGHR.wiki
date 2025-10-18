@@ -49,30 +49,48 @@ Moving on, the first Event that fires for a given reward will be referred to as 
 5. If the gameplay script has not halted processing on this reward at this point, it will perform a [hostility check](#hostility-check) as described below.
 
 ## Hostility Check
-To hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession, villager hostility is the result of a formula that produces a pseudorandom value calculated from several factors.
+To hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession, villager hostility is the result of a formula that produces a pseudorandom value calculated from several factors, including, but not necessarily limited to, the following:
+- `Game`: the game's random seed value
+- `Map`: the map's random seed value
+- `goody`: the hash of the reward Type as defined in the `GoodyHuts` table and calculated by `DB.MakeHash()`
+- `subtype`: the hash of the reward Subtype as defined in the `GoodyHutSubTypes` table and calculated by `DB.MakeHash()`
+- `x`: the map X-coordinate where activation occurred
+- `y`: the map Y-coordinate where activation occurred
+- `player`: the actual ID of the Player that received the reward
+- `unit`: the ID of the Unit that received the reward; this will be `-1` for an activation by border expansion
+- `strength`: the combat strength of `unit`, if applicable
+- `improvement`: the database Index of the activated Improvement
+- `turn`: the current game Turn
+- `difficulty`: the Difficulty level
+- `era`: the current game/Player Era
+- `weight`: the Weight of `subtype`
 
 First, the sum of the following values is obtained:
-- The Game random seed value
-- The Map random seed value
+- `Game`
+- `Map`
 
-This produces a hostile seed value that is generally static for a given game.
+This produces a hostile `seed` value that is generally static for a given game.
 
 Next, the sum of the following values is obtained:
-- The hash of the received reward's Type as defined in the `GoodyHuts` table and calculated by `DB.MakeHash()`
-- The hash of the received reward's Subtype as defined in the `GoodyHutSubTypes` table and calculated by `DB.MakeHash()`
-- The map X- and Y-coordinates where the activation occurred
-- The ID of the activating Player and Unit; one or both of these values may be -1
-- The database Index of the activated Improvement
-- The current Turn
+- `goody`
+- `subtype`
+- `x`
+- `y`
+- `player`
+- `unit`
+- `improvement`
+- `turn`
 
-This produces a divisor that is generally unique for any given reward. The seed value obtained above is then divided by this divisor, and the remainder of that operation is divided by the internal hostility `threshold` value to obtain a `random` modifier value.
+This produces a `divisor` that is generally unique for any given reward.
+
+Next, `seed` is divided by `divisor`, and the remainder of that operation is divided by the internal hostility `threshold` value to obtain a `random` modifier value.
 
 Then, the following values are obtained:
-- A `base` value, which equals the product of the Difficulty and current Era, plus the value of the [Base Hostility Modifier]() setup option
+- A `base` value, which equals the product of `difficulty` and `era`, plus the value of the [Base Hostility Modifier]() setup option
 - A `discovery` modifier, which is determined by identifying the maximum combat strength of units for the current Era, and subtracting from that value either:
-    - For a combat Unit, the combat strength of the Unit; -OR-
+    - For a combat Unit, `strength`; -OR-
     - For a non-combat Unit, or an activation by border expansion, the negative average combat strength of units for the current Era
-- A `reward` modifier, which is determined by identifying the greatest Weight value among all Subtypes of the received reward Type, doubling that value, and subtracting from it the Weight of the received reward Subtype
+- A `reward` modifier, which is determined by identifying the greatest Weight among all Subtypes of the received reward Type, doubling that value, and subtracting from it `weight`
 
 Finally, villager `hostility` is calculated as `base + discovery + reward + random`. If `hostility < threshold`, the gameplay script will perform no further action on this reward. Otherwise, it will select and execute a hostile reward with the hostility level indicated by the [Hostility Level After Reward](#hostility-level-after-reward) setup option.
 
