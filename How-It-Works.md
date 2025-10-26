@@ -29,33 +29,35 @@ A given hostile subtype will have a default Weight, and may produce a Barbarian 
 A valid plot is required for each Barbarian Outpost or hostile unit to be placed. Insufficient valid plots will reduce hostile output. Please refer to [Hostile Placement](#hostile-placement) for more information.
 
 ## Ingame Events
-The gameplay script operates on **ALL** rewards provided by the Tribal Village reward system. It does this by capturing the arguments supplied to relevant Events whenever a Tribal Village reward is triggered. These arguments may be queued in a custom lua Property that is a unique table for each Event, for each major Player and the Barbarian Player, or they may be acted upon immediately as described below. The relevant Events and their arguments are as follows:
-- Events.GoodyHutReward. This Event provides reliable (sub)type values for a Tribal Village reward whenever one is received, but it **DOES NOT** provide reliable location or Improvement values. It returns the following arguments whenever **ANY** reward is received:
-    1. `player`, an integer value indicating the ID of the Player that received the reward. When a reward is received via border expansion, the value of this argument will be `-1`.
-    2. `unit`, an integer value indicating the ID of the Unit that received the reward. When a reward is received via border expansion, the value of this argument will be `-1`.
-    3. `type`, an integer hash of the reward's Type as defined in the `GoodyHuts` table and calculated by `DB.MakeHash()`.
-    4. `subtype`, an integer hash of the reward's Subtype as defined in the `GoodyHutSubTypes` table and calculated by `DB.MakeHash()`.
-- Events.ImprovementActivated. This Event provides reliable location and Improvement values whenever an Improvement is activated, but it **DOES NOT** provide any values related to a Tribal Village reward. It returns the following arguments whenever **ANY** Improvement is activated:
-    1. `x`, an integer value indicating the Map X-coordinate where the activation occurred.
-    2. `y`, an integer value indicating the Map Y-coordinate where the activation occurred.
-    3. `player`, an integer value indicating the ID of the Player that activated the Improvement. When an Improvement is activated via border expansion, the value of this argument will be `-1`.
-    4. `unit`, an integer value indicating the ID of the Unit that activated the Improvement. When an Improvement is activated via border expansion, the value of this argument will be `-1`.
-    5. `improvement`, an integer value indicating the database Index value of the activated Improvement.
-    6. `owner`, an integer value indicating the ID of the Player that owned the tile on which the activated Improvement was located.
-    7. `unknown value A`. The purpose and value of this argument are not fully understood, but it is not used by HGHR and can be ignored.
-    8. `unknown value B`. The purpose and value of this argument are not fully understood, but it is not used by HGHR and can be ignored.
+The gameplay script operates on **ALL** rewards provided by the Tribal Village reward system. It does this by capturing the arguments supplied to relevant Events whenever a reward incident occurs. These arguments may be queued in a custom lua Property that is a unique table for each Event, for each major Player and the Barbarian Player, or they may be acted upon immediately. The relevant arguments and the Events which provide them are as follows:
+| Argument | GoodyHutReward [Index] | ImprovementActivated [Index] | Note |
+| :-: | :-: | :-: | :-: |
+| `player` | :white_check_mark: [1] | :white_check_mark: [3] | the activating Player ID; `player = -1` indicates the Event was triggered by border expansion |
+| `unit` | :white_check_mark: [2] | :white_check_mark: [4] | the activating Unit ID; `unit = -1` indicates the Event was triggered by border expansion |
+| `goody` | :white_check_mark: [3] | :x: | the hash of the received reward Type as calculated by `DB.MakeHash()` |
+| `subtype` | :white_check_mark: [4] | :x: | the hash of the received reward Subtype as calculated by `DB.MakeHash()` |
+| `x` | :x: | :white_check_mark: [1] | the map X-coordinate of the plot where the activated Improvement was located |
+| `y` | :x: | :white_check_mark: [2] | the map Y-coordinate of the plot where the activated Improvement was located |
+| `improvement` | :x: | :white_check_mark: [5] | the database index of the activated improvement |
+| `owner` | :x: | :white_check_mark: [6] | the ID of the Player who owned the plot where the activated improvement was located; `owner > -1` indicates the Event was triggered by border expansion, and `owner` will indicate the actual relevant Player ID |
+| `unknown A` | :x: | :white_check_mark: [7] | the purpose of this argument is not fully understood, but it is not used by HGHR and can be ignored |
+| `unknown B` | :x: | :white_check_mark: [8] | the purpose of this argument is not fully understood, but it is not used by HGHR and can be ignored |
 
-Beyond the fact that arguments from multiple Events are required to obtain a complete understanding of the circumstances surrounding a given reward being received, several additional factors further complicate matters:
-- ImprovementActivated fires frequently. Far more often than not, when arguments are received from this Event, they can be and are discarded, but they must first be checked to ensure that the source is not an Improvement which can provide a Tribal Village reward. 
+About the Events:
+- Events.GoodyHutReward. This Event provides reliable (sub)type values for a reward whenever one is received. The Improvement activation method can be reliably discerned by the provided Unit value. It **DOES NOT** provide reliable map location, Player/Owner, or Improvement index values. It provides its arguments whenever **ANY** reward is received.
+- Events.ImprovementActivated. This Event provides reliable map location, Player/Owner, and Improvement index values whenever an Improvement is activated. The activation method can be reliably discerned by the provided Unit value. It **DOES NOT** provide any (sub)type values for a reward. It provides its arguments whenever **ANY** Improvement is activated.
+
+Beyond the fact that arguments from multiple Events are required to obtain a complete understanding of the circumstances surrounding a given reward incident, several additional factors further complicate matters:
+- ImprovementActivated fires frequently. Far more often than not, when arguments are received from this Event, they can be and are discarded by the gameplay script, but they must first be checked to ensure that the source is not a reward incident.
 - The above Events do not consistently fire in the same order. Sometimes one Event will fire for multiple incidents before the other Event fires for the first incident. Sometimes the order in which these Events fire will change multiple times during the same game; sometimes this will even happen for multiple incidents during a given Player's turn.
 
-It is for these reasons that the argument queue system used by HGHR was developed. To illustrate this system, the first Event that fires for a given reward will be referred to below as Event A, and the second Event as Event B.
+It is for these reasons that the argument queue system used by HGHR was developed. To illustrate this system, the first Event that fires for a given reward incident will be referred to below as Event A, and the second Event as Event B.
 
-Whenever a reward incident occurs, first the handler for Event A will check the argument queue for Event B for the target Player, or when the received arguments indicate `-1` as the target Player, the Barbarian Player. The Event B queue *should be* empty, so the arguments received by Event A will be packaged as a table and pushed to the Event A queue. The handler for Event A will perform no further action for this incident. If Event A fires for any additional incident(s) before Event B fires for this incident, its handler will repeat this action with the new arguments, pushing them to the end of its queue.
+Whenever a reward incident occurs, first the handler for Event A will check the argument queue for Event B for the target Player; when `player = -1` as described above, the target Player will be the Barbarian Player. The Event B queue *should be* empty, so the arguments received by Event A will be packaged as a table and pushed to the Event A queue. The handler for Event A will perform no further action for this incident. If Event A fires for any additional incident(s) before Event B fires for this incident, its handler will repeat this action for each additional argument set, packaging the arguments and pushing them to the end of its queue.
 
-Next, the handler for Event B will check the argument queue for Event A for the target Player as described above. The Event A queue *should* contain the arguments its handler just pushed to it, and may contain additional argument sets if Event A fired for multiple incidents before Event B fired for this incident. The arguments at the front of the Event A queue will be pulled; any additional argument sets in the queue will move up one index towards the front of the queue.
+Next, the handler for Event B will check the argument queue for Event A for the target Player as described above. The Event A queue *should* contain the argument set its handler just pushed to it, and may contain additional argument sets if Event A fired for multiple incidents before Event B fired for this incident. The argument set at the front of the Event A queue will be pulled; any additional argument sets in the queue will move up one index towards the front of the queue.
 
-With a set of arguments from each Event, the handler for Event B will now validate these sets to ensure that the Events they originated from were in fact triggered by the same incident. When this validation fails for any reason, both argument sets will be discarded, and no further action will be taken for this incident. If validation is successful, the relevant consolidated arguments will be processed as follows for each valid incident:
+With a set of arguments from each Event, the handler for Event B will then validate these sets to ensure that the Events they originated from were in fact triggered by the same incident. When this validation fails for any reason, both argument sets will be discarded, and no further action will be taken for this incident. If validation is successful, the relevant consolidated arguments will be processed as follows for each valid incident:
 1. If a hostile reward is indicated, the gameplay script will immediately execute the reward and will perform no further action.
     - If the [No Hostiles As Reward](#no-hostiles-as-reward) setup option is enabled, it will instead perform no further action; this is a safeguard, as hostile rewards should not be provided when No Hostiles As Reward is enabled.
 2. If the Gathering Storm ruleset is in use, the reward originated from a Meteor Strike, and the [No Hostiles After Meteor Strike](#no-hostiles-after-meteor-strike) setup option is enabled, the gameplay script will perform no further action.
