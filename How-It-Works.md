@@ -8,45 +8,60 @@ Together, these control how, when, and where hostile villager unit(s) are produc
 Please refer to [Advanced Setup & Host Game](https://github.com/yofabronecoforo/C6HGHR/wiki/Advanced-Setup-&-Host-Game) to learn more about the various Frontend options; the Ingame database elements and gameplay script are documented below.
 
 ## Hostile Villagers
-Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as a new Hostiles type within the GoodyHuts table of the Ingame database. Individual hostile "rewards" are configured as subtypes of this type within the GoodyHutSubTypes table. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary.
+Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as a new Hostiles type within the `GoodyHuts` table of the Ingame database. Individual hostile "rewards" are configured as subtypes of this type within the `GoodyHutSubTypes` table. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary.
 
-There are currently twenty-four (24) unique subtypes, which are products of four (4) hostility levels and six (6) promotion classes. For each hostility level and promotion class, hostile units will be distributed as follows:
-| Hostility Level (Weight) | Anti-Cavalry | Heavy Cavalry | Light Cavalry | Melee | Ranged | Recon | Number of Units | Barbarian Outpost |
-| :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| Low (55) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | 1 | :x: |
-| Medium (30) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | 2 | :x: |
-| High (15) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | 3 | :x: |
-| Maximum (5) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | 3 | :white_check_mark: |
+Hostile subtypes are configured as combinations of the following hostility levels and unit promotion classes:
+| Hostility Level | Anti-Cavalry | Heavy Cavalry | Light Cavalry | Melee | Ranged | Recon |
+| :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| Low | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| Medium | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| High | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| Maximum | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 
-The gameplay script operates on **ALL** rewards provided by the Tribal Village reward system. It does this by capturing the arguments supplied to relevant Events whenever a Tribal Village reward is triggered. These arguments may be queued in a lua Property that is a unique table for each Event, for each major Player and the Barbarian Player, or they may be acted upon immediately as described below. The relevant Events and their arguments include the following:
-- Events.GoodyHutReward. This Event returns the following arguments whenever **ANY** reward is received:
-    1. player, an integer value indicating the ID of the Player that received the reward. When a reward is received via border expansion, the value of this argument will be -1.
-    2. unit, an integer value indicating the ID of the Unit that received the reward. When a reward is received via border expansion, the value of this argument will be -1.
-    3. type, an integer hash of the reward's Type as defined in the GoodyHuts table and calculated by DB.MakeHash().
-    4. subtype, an integer hash of the reward's Subtype as defined in the GoodyHutSubTypes table and calculated by DB.MakeHash().
-- Events.ImprovementActivated. This Event returns the following arguments whenever **ANY** Improvement is activated:
-    1. x, an integer value indicating the Map X-coordinate where the activation occurred.
-    2. y, an integer value indicating the Map Y-coordinate where the activation occurred.
-    3. player, an integer value indicating the ID of the Player that activated the Improvement. When an Improvement is activated via border expansion, the value of this argument will be -1.
-    4. unit, an integer value indicating the ID of the Unit that activated the Improvement. When an Improvement is activated via border expansion, the value of this argument will be -1.
-    5. improvement, an integer value indicating the database Index value of the activated Improvement.
-    6. owner, an integer value indicating the ID of the Player that owned the tile on which the activated Improvement was located.
-    7. unknown value 1. When a Barbarian Outpost is activated, this appears to be an integer hash of some type value which has not been identified; for many other Improvements, including a Tribal Village, this is 0.
-    8. unknown value 2. When a Barbarian Outpost is activated, this appears to be an integer value indicating the amount of Gold received for clearing the outpost; for many other Improvements, including a Tribal Village, this is 0.
+A given hostile subtype will have a default Weight, and may produce a Barbarian Outpost and up to a maximum number of units of its promotion class, all as indicated by its hostility level:
+| Hostility Level | Default Weight | Barbarian Outpost | Maximum Units |
+| :-: | :-: | :-: | :-: |
+| Low | 55 | :x: | 1 |
+| Medium | 30 | :x: | 2 |
+| High | 15 | :x: | 3 |
+| Maximum | 5 | :white_check_mark: | 4 |
 
-Alone, none of these Events are sufficient to accurately determine when and where a Tribal Village reward is received, and by which Player. Using only GoodyHutReward, Map coordinates could be ascertained by querying the object for the indicated Player's Unit, but would reflect the Unit's current position, not necessarily where the Event occurred; additionally, this would fail in the case of border expansion, since -1 is not a valid Player or Unit ID. Using only ImprovementActivated, the precise location and target Player can be determined, but nothing about any reward received, if any.
+A valid plot is required for each Barbarian Outpost or hostile unit to be placed. Insufficient valid plots will reduce hostile output. Please refer to [Hostile Placement](#hostile-placement) for more information.
 
-If this sounds needlessly complicated, it's because it is. If GoodyHutReward received reliable map coordinates and the Improvement ID, **OR** if ImprovementActivated received reliable reward (sub)type data, implementing hostile villagers would be much simpler. Since neither of those are true, the gameplay script must act on both Events. This seems simple enough, but it introduces additional difficulties. Besides having to ignore Improvement activations that are not a Tribal Village, a Barbarian Outpost (to account for Gilgamesh's leader trait), or a Meteor Strike (for the Gathering Storm ruleset), these Events do not necessarily fire in the same order all the time. Sometimes one Event will fire for multiple incidents before the corresponding Event fires for the first incident. Sometimes the order in which these Events fire will change multiple times during the same game, sometimes even during the same Player's turn.
+## Ingame Events
+The gameplay script operates on **ALL** rewards provided by the Tribal Village reward system. It does this by capturing the arguments supplied to relevant Events whenever a Tribal Village reward is triggered. These arguments may be queued in a custom lua Property that is a unique table for each Event, for each major Player and the Barbarian Player, or they may be acted upon immediately as described below. The relevant Events and their arguments are as follows:
+- Events.GoodyHutReward. This Event provides reliable (sub)type values for a Tribal Village reward whenever one is received, but it **DOES NOT** provide reliable location or Improvement values. It returns the following arguments whenever **ANY** reward is received:
+    1. `player`, an integer value indicating the ID of the Player that received the reward. When a reward is received via border expansion, the value of this argument will be `-1`.
+    2. `unit`, an integer value indicating the ID of the Unit that received the reward. When a reward is received via border expansion, the value of this argument will be `-1`.
+    3. `type`, an integer hash of the reward's Type as defined in the `GoodyHuts` table and calculated by `DB.MakeHash()`.
+    4. `subtype`, an integer hash of the reward's Subtype as defined in the `GoodyHutSubTypes` table and calculated by `DB.MakeHash()`.
+- Events.ImprovementActivated. This Event provides reliable location and Improvement values whenever an Improvement is activated, but it **DOES NOT** provide any values related to a Tribal Village reward. It returns the following arguments whenever **ANY** Improvement is activated:
+    1. `x`, an integer value indicating the Map X-coordinate where the activation occurred.
+    2. `y`, an integer value indicating the Map Y-coordinate where the activation occurred.
+    3. `player`, an integer value indicating the ID of the Player that activated the Improvement. When an Improvement is activated via border expansion, the value of this argument will be `-1`.
+    4. `unit`, an integer value indicating the ID of the Unit that activated the Improvement. When an Improvement is activated via border expansion, the value of this argument will be `-1`.
+    5. `improvement`, an integer value indicating the database Index value of the activated Improvement.
+    6. `owner`, an integer value indicating the ID of the Player that owned the tile on which the activated Improvement was located.
+    7. `unknown value A`. The purpose and value of this argument are not fully understood, but it is not used by HGHR and can be ignored.
+    8. `unknown value B`. The purpose and value of this argument are not fully understood, but it is not used by HGHR and can be ignored.
 
-In short, eat a dick, Firaxis.
+Beyond the fact that arguments from multiple Events are required to obtain a complete understanding of the circumstances surrounding a given reward being received, several additional factors further complicate matters:
+- ImprovementActivated fires frequently. Far more often than not, when arguments are received from this Event, they can be and are discarded, but they must first be checked to ensure that the source is not an Improvement which can provide a Tribal Village reward. 
+- The above Events do not consistently fire in the same order. Sometimes one Event will fire for multiple incidents before the other Event fires for the first incident. Sometimes the order in which these Events fire will change multiple times during the same game; sometimes this will even happen for multiple incidents during a given Player's turn.
 
-Moving on, the first Event that fires for a given reward will be referred to as Event A, and the second Event as Event B. Whenever a reward is received, Event A will check the lua Property for Event B for the target Player, or when the arguments indicate "-1" as the target Player, the Barbarian Player. When the Property for Event B contains no arguments, the arguments received by Event A will be packaged as a table and queued in its Property. However, if the Property for Event B contains one or more sets of queued arguments, instead the arguments queued in the first index of that Property will be pulled and combined with the arguments from Event A, and the consolidated arguments will be processed as follows:
-1. If the Gathering Storm ruleset is in use, the reward originated from a Meteor Strike, and the [No Hostiles After Meteor Strike](#no-hostiles-after-meteor-strike) setup option is enabled, the gameplay script will perform no further action on this reward.
-2. For a hostile reward, the gameplay script will immediately execute the reward and halt any further processing.
-    - If the [No Hostiles As Reward](#no-hostiles-as-reward) setup option is enabled, it will instead perform no further action on this reward; this is a safeguard, as hostile rewards should not be provided when No Hostiles As Reward is enabled.
-3. For any **NON**-hostile reward, if the [No Hostiles After Reward](#no-hostiles-after-reward) setup option is enabled, the gameplay script will perform no further action on this reward.
-4. If the consolidated arguments indicate a reward received from a Barbarian Outpost, e.g. due to Gilgamesh's Leader trait, the gameplay script will perform no further action on this reward.
-5. If the gameplay script has not halted processing on this reward at this point, it will perform a [hostility check](#hostility-check) as described below.
+It is for these reasons that the argument queue system used by HGHR was developed. To illustrate this system, the first Event that fires for a given reward will be referred to below as Event A, and the second Event as Event B.
+
+Whenever a reward incident occurs, first the handler for Event A will check the argument queue for Event B for the target Player, or when the received arguments indicate `-1` as the target Player, the Barbarian Player. The Event B queue *should be* empty, so the arguments received by Event A will be packaged as a table and pushed to the Event A queue. The handler for Event A will perform no further action for this incident. If Event A fires for any additional incident(s) before Event B fires for this incident, its handler will repeat this action with the new arguments, pushing them to the end of its queue.
+
+Next, the handler for Event B will check the argument queue for Event A for the target Player as described above. The Event A queue *should* contain the arguments its handler just pushed to it, and may contain additional argument sets if Event A fired for multiple incidents before Event B fired for this incident. The arguments at the front of the Event A queue will be pulled; any additional argument sets in the queue will move up one index towards the front of the queue.
+
+With a set of arguments from each Event, the handler for Event B will now validate these sets to ensure that the Events they originated from were in fact triggered by the same incident. When this validation fails for any reason, both argument sets will be discarded, and no further action will be taken for this incident. If validation is successful, the relevant consolidated arguments will be processed as follows for each valid incident:
+1. If a hostile reward is indicated, the gameplay script will immediately execute the reward and will perform no further action.
+    - If the [No Hostiles As Reward](#no-hostiles-as-reward) setup option is enabled, it will instead perform no further action; this is a safeguard, as hostile rewards should not be provided when No Hostiles As Reward is enabled.
+2. If the Gathering Storm ruleset is in use, the reward originated from a Meteor Strike, and the [No Hostiles After Meteor Strike](#no-hostiles-after-meteor-strike) setup option is enabled, the gameplay script will perform no further action.
+3. For any **NON**-hostile reward, if the [No Hostiles After Reward](#no-hostiles-after-reward) setup option is enabled, the gameplay script will perform no further action.
+4. If the consolidated arguments indicate a reward received from a Barbarian Outpost, e.g. due to Gilgamesh's Leader trait, the gameplay script will perform no further action.
+5. If the gameplay script has not halted processing on this reward due to any of the above conditionals, it will perform a [hostility check](#hostility-check) as described below.
 
 ## Hostility Check
 To hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession, villager hostility is the result of a formula that produces a pseudorandom value calculated from several factors, including, but not necessarily limited to, the following:
@@ -112,14 +127,14 @@ If indicated, a Barbarian Outpost will only be placed on a plot that meets the a
 
 When placing a unit, if the gameplay script selects a Water plot, the promotion class indicated will be adjusted to a naval class instead:
 
-| Initial Promotion Class | Naval Promotion Class |
-| :-: | :-: |
-| Anti-Cavalry | Naval Melee |
-| Heavy Cavalry | Naval Melee |
-| Light Cavalry | Naval Ranged |
-| Melee | Naval Melee |
-| Ranged | Naval Ranged |
-| Recon | Naval Ranged |
+| Initial Promotion Class | Naval Melee | Naval Ranged |
+| :-: | :-: | :-: |
+| Anti-Cavalry | :white_check_mark: | :x: |
+| Heavy Cavalry | :white_check_mark: | :x: |
+| Light Cavalry | :x: | :white_check_mark: |
+| Melee | :white_check_mark: | :x: |
+| Ranged | :x: | :white_check_mark: |
+| Recon | :x: | :white_check_mark: |
 
 The gameplay script will attempt to place any hostile units in valid plots up to three (3) plots away from the target plot, beginning with plots directly adjacent to the target plot and working outward.
 
