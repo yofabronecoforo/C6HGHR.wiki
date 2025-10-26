@@ -3,14 +3,14 @@ HGHR utilizes several techniques to configure and implement hostile villagers; t
 - New and existing Ingame database elements
 - The `HostileVillagers.lua` gameplay script
 
-Together, these control how, when, and where hostile villager unit(s) are produced when a Tribal Village is activated.
+Together, these control how, when, and where hostile villager unit(s) are produced when a Tribal Village reward is provided.
 
 Please refer to [Advanced Setup & Host Game](https://github.com/yofabronecoforo/C6HGHR/wiki/Advanced-Setup-&-Host-Game) to learn more about the various Frontend options; the Ingame database elements and gameplay script are documented below.
 
 ## Hostile Villagers
 Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as a new Hostiles type within the `GoodyHuts` table of the Ingame database. Individual hostile "rewards" are configured as subtypes of this type within the `GoodyHutSubTypes` table. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary.
 
-Hostile subtypes are configured as combinations of the following hostility levels and unit promotion classes:
+Hostile subtypes are configured as combinations of various hostility levels and unit promotion classes, as illustrated by the following matrix:
 | Hostility Level | Anti-Cavalry | Heavy Cavalry | Light Cavalry | Melee | Ranged | Recon |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | Low | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
@@ -51,7 +51,7 @@ Beyond the fact that arguments from multiple Events are required to obtain a com
 - ImprovementActivated fires frequently. Far more often than not, when arguments are received from this Event, they can be and are discarded by the gameplay script, but they must first be checked to ensure that the source is not a reward incident.
 - The above Events do not consistently fire in the same order. Sometimes one Event will fire for multiple incidents before the other Event fires for the first incident. Sometimes the order in which these Events fire will change multiple times during the same game; sometimes this will even happen for multiple incidents during a given Player's turn.
 
-It is for these reasons that the argument queue system used by HGHR was developed. To illustrate this system, the first Event that fires for a given reward incident will be referred to below as Event A, and the second Event as Event B.
+It is for these reasons that the argument queue system used by HGHR was developed. To demonstrate this system, the first Event that fires for a given reward incident will be referred to below as Event A, and the second Event as Event B.
 
 Whenever a reward incident occurs, first the handler for Event A will check the argument queue for Event B for the target Player; when `player = -1` as described above, the target Player will be the Barbarian Player. The Event B queue *should be* empty, so the arguments received by Event A will be packaged as a table and pushed to the Event A queue. The handler for Event A will perform no further action for this incident. If Event A fires for any additional incident(s) before Event B fires for this incident, its handler will repeat this action for each additional argument set, packaging the arguments and pushing them to the end of its queue.
 
@@ -67,49 +67,48 @@ With a set of arguments from each Event, the handler for Event B will then valid
 
 ## Hostility Check
 To hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession, villager hostility is the result of a formula that produces a pseudorandom value calculated from several factors, including, but not necessarily limited to, the following:
-- `Game`: the game's random seed value
-- `Map`: the map's random seed value
-- `goody`: the hash of the reward Type as defined in the `GoodyHuts` table and calculated by `DB.MakeHash()`
-- `subtype`: the hash of the reward Subtype as defined in the `GoodyHutSubTypes` table and calculated by `DB.MakeHash()`
-- `x`: the map X-coordinate where activation occurred
-- `y`: the map Y-coordinate where activation occurred
-- `player`: the actual ID of the Player that received the reward
-- `unit`: the ID of the Unit that received the reward; this will be `-1` for an activation by border expansion
-- `strength`: the combat strength of `unit`, if applicable
-- `improvement`: the database Index of the activated Improvement
-- `turn`: the current game Turn
-- `difficulty`: the Difficulty level
-- `era`: the current game/Player Era
-- `weight`: the Weight of `subtype`
+| Hostility Factor | Value |
+| :-: | :-: |
+| `Game` | the game's random seed value |
+| `Map` | the map's random seed value |
+| `goody` | the hash of the reward Type as defined in the `GoodyHuts` table and calculated by `DB.MakeHash()` |
+| `subtype` | the hash of the reward Subtype as defined in the `GoodyHutSubTypes` table and calculated by `DB.MakeHash()` |
+| `x` | the map X-coordinate where activation occurred |
+| `y` | the map Y-coordinate where activation occurred |
+| `player` | the actual ID of the Player that received the reward |
+| `unit` | the ID of the Unit that received the reward; this will be `-1` for an activation by border expansion |
+| `combat` | when `unit > -1` this will be the combat strength of `unit`; otherwise, it will be the negative average combat strength of the current Era's group of hostile units |
+| `maxCombat` | the greatest combat strength among the current Era's group of hostile units |
+| `improvement` | the database Index of the activated Improvement |
+| `turn` | the current game Turn |
+| `difficulty` | the Difficulty level |
+| `era` | the current game/Player Era |
+| `weight` | the Weight of the received reward Subtype |
+| `maxWeight` | double the greatest Weight among all Subtypes of the received reward Type |
+| `modifier` | the value of the [Base Hostility Modifier]() setup option |
 
-First, the sum of the following values is obtained:
-- `Game`
-- `Map`
+The hostility check begins by calculating a `base` value:
+- `base = difficulty * era`
 
-This produces a hostile `seed` value that is generally static for a given game.
+This value is directly proportional to `era`. Next, a `discovery` modifier is calculated:
+- `discovery = ceiling((maxCombat - combat) / 10)`
 
-Next, the sum of the following values is obtained:
-- `goody`
-- `subtype`
-- `x`
-- `y`
-- `player`
-- `unit`
-- `improvement`
-- `turn`
+This value is inversely proportional to `combat`. Next, a `reward` modifier is calculated:
+- `reward = ceiling((maxWeight - weight) / 10)`
 
-This produces a `divisor` that is generally unique for any given reward.
+This value is inversely proportional to `weight`. Next, a hostile `seed` value is calculated:
+- `seed = Game + Map`
 
-Next, `seed` is divided by `divisor`, and the remainder of that operation is divided by the internal hostility `threshold` value to obtain a `random` modifier value.
+This value is generally static for the duration of a given game. Next, a hostile `divisor` is calculated:
+- `divisor = goody + subtype + x + y + player + unit + improvement + turn`
 
-Then, the following values are obtained:
-- A `base` value, which equals the product of `difficulty` and `era`, plus the value of the [Base Hostility Modifier]() setup option
-- A `discovery` modifier, which is determined by identifying the maximum combat strength of units for the current Era, and subtracting from that value either:
-    - For a combat Unit, `strength`; -OR-
-    - For a non-combat Unit, or an activation by border expansion, the negative average combat strength of units for the current Era
-- A `reward` modifier, which is determined by identifying the greatest Weight among all Subtypes of the received reward Type, doubling that value, and subtracting from it `weight`
+This value is generally unique for any given reward incident. Next, `seed` is divided by `divisor`, and the remainder of that operation is divided by the difference between the internal hostility `threshold` value and one; one is then added to the remainder of that operation to obtain a `random` modifier value in the range of `1 < random < (threshold - 1)`:
+- `random = (seed % divisor) % (threshold - 1) + 1`
 
-Finally, villager `hostility` is calculated as `base + discovery + reward + random`. If `hostility < threshold`, the gameplay script will perform no further action on this reward. Otherwise, it will select and execute a hostile reward with the hostility level indicated by the [Hostility Level After Reward](#hostility-level-after-reward) setup option.
+Finally, villager `hostility` is calculated:
+- `hostility = base + modifier + discovery + reward + random`
+
+If `hostility < threshold`, the gameplay script will perform no further action on this reward. Otherwise, it will select and execute a hostile reward with the hostility level indicated by the [Hostility Level After Reward](#hostility-level-after-reward) setup option.
 
 ## Hostile Placement
 A hostile unit will only be placed on a plot that meets **ALL** of the following criteria:
