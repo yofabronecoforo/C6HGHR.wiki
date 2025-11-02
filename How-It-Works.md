@@ -52,16 +52,26 @@ A valid plot is required for each Barbarian Outpost or hostile unit to be placed
 The gameplay script operates on **ALL** rewards provided by the Tribal Village reward system. It does this by capturing the arguments supplied to relevant Events whenever a reward incident occurs. These arguments may be queued in a custom lua Property that is a unique table for each Event, for each major Player and the Barbarian Player, or they may be acted upon immediately. The relevant arguments and the Events which provide them are as follows:
 | Argument | GoodyHutReward [Index] | ImprovementActivated [Index] | Note |
 | :-: | :-: | :-: | :-: |
-| `player` | :white_check_mark: [1] | :white_check_mark: [3] | the activating Player ID; `player = -1` indicates the Event was triggered by border expansion |
-| `unit` | :white_check_mark: [2] | :white_check_mark: [4] | the activating Unit ID; `unit = -1` indicates the Event was triggered by border expansion |
-| `goody` | :white_check_mark: [3] | :x: | the hash of the received reward Type as calculated by `DB.MakeHash()` |
-| `subtype` | :white_check_mark: [4] | :x: | the hash of the received reward Subtype as calculated by `DB.MakeHash()` |
-| `x` | :x: | :white_check_mark: [1] | the map X-coordinate of the plot where the activated Improvement was located |
-| `y` | :x: | :white_check_mark: [2] | the map Y-coordinate of the plot where the activated Improvement was located |
-| `improvement` | :x: | :white_check_mark: [5] | the database index of the activated improvement |
-| `owner` | :x: | :white_check_mark: [6] | the ID of the Player who owned the plot where the activated improvement was located; `owner > -1` indicates the Event was triggered by border expansion, and `owner` will indicate the actual relevant Player ID |
-| `unknown A` | :x: | :white_check_mark: [7] | the purpose of this argument is not fully understood, but it is not used by HGHR and can be ignored |
-| `unknown B` | :x: | :white_check_mark: [8] | the purpose of this argument is not fully understood, but it is not used by HGHR and can be ignored |
+| `player` | :white_check_mark: [1] | :white_check_mark: [3] | 1. |
+| `unit` | :white_check_mark: [2] | :white_check_mark: [4] | 2. |
+| `goody` | :white_check_mark: [3] | :x: | 3. |
+| `subtype` | :white_check_mark: [4] | :x: | 4. |
+| `x` | :x: | :white_check_mark: [1] | 5. |
+| `y` | :x: | :white_check_mark: [2] | 6. |
+| `improvement` | :x: | :white_check_mark: [5] | 7. |
+| `owner` | :x: | :white_check_mark: [6] | 8. |
+| `unknown A` | :x: | :white_check_mark: [7] | 9. |
+| `unknown B` | :x: | :white_check_mark: [8] | 9. |
+
+1. the activating Player ID; `player = -1` indicates the Event was triggered by border expansion
+2. the activating Unit ID; `unit = -1` indicates the Event was triggered by border expansion
+3. the hash of the received reward Type as calculated by `DB.MakeHash()`
+4. the hash of the received reward Subtype as calculated by `DB.MakeHash()`
+5. the map X-coordinate of the plot where the activated Improvement was located
+6. the map Y-coordinate of the plot where the activated Improvement was located
+7. the database index of the activated Improvement
+8. the ID of the Player who owned the plot where the activated Improvement was located; `owner > -1` indicates the Event was triggered by border expansion, and `owner` will indicate the actual Player ID
+9. the purpose of this argument is not fully understood, but it is not used by HGHR and can be ignored
 
 About the Events:
 - Events.GoodyHutReward. This Event provides reliable (sub)type values for a reward whenever one is received. The Improvement activation method can be reliably discerned by the provided Unit value. It **DOES NOT** provide reliable map location, Player/Owner, or Improvement index values. It provides its arguments whenever **ANY** reward is received.
@@ -99,6 +109,7 @@ Villager hostility is pseudorandom for each incident where a hostility check is 
 | `rewardsGame` | the total number of reward incidents for all Players
 | `rewardsPlayer` | the total number of reward incidents for the target Player
 | `modifier` | the value of the [Base Hostility Modifier]() setup option |
+| `threshold` | a value internally defined by the gameplay script; the villagers will be unconcerned when the calculated hostility value does not meet or exceed this value |
 
 The hostility check begins by calculating a `base` value:
 - `base = difficulty * era`
@@ -112,10 +123,13 @@ This value is inversely proportional to `combat`. Next, a `reward` modifier is c
 This value is inversely proportional to `weight`. Next, a hostile `seed` value is calculated:
 - `seed = ceiling(goody + subtype + (x * y) + player + rewardsPlayer + unit + combat + improvement + (rewardsGame * turn))`
 
-This value is generally unique for any given reward incident. Next, one is subtracted from the internal hostility `threshold` value, and `seed` is then divided by that value; one is then added to the remainder of that operation to obtain a `random` modifier value in the range of `1 < random < (threshold - 1)`:
-- `random = seed % (threshold - 1) + 1`
+This value is generally unique for any given reward incident. Next, using the `threshold` value, a `divisor` value is calculated:
+- `divisor = (threshold - 1)`
 
-Finally, villager `hostility` is calculated:
+Finally, `seed` is divided by `divisor`, and one is added to the remainder of that operation to obtain a `random` modifier value:
+- `random = seed % divisor + 1`
+
+With the above values, villager `hostility` is then calculated as follows:
 - `hostility = base + modifier + discovery + reward + random`
 
 If `hostility < threshold`, the gameplay script will perform no further action on this reward. Otherwise, it will select and execute a hostile reward with the hostility level indicated by the [Hostility Level After Reward](#hostility-level-after-reward) setup option.
@@ -151,6 +165,9 @@ When placing a unit, if the gameplay script selects a Water plot, the promotion 
 The gameplay script will attempt to place any hostile units in valid plots up to three (3) plots away from the target plot, beginning with plots directly adjacent to the target plot and working outward.
 
 If indicated, the gameplay script will attempt to place a Barbarian Outpost in the outermost ring of valid plots **BEFORE** attempting to place any units; if it fails to place an Outpost, it will instead increase its target unit output by one (1) unit.
+
+>[!NOTE]
+>When a Barbarian Outpost is successfully placed, it will be accompanied by two (2) additional units: an Anti-Cavalry defender in the same plot as the Outpost, and a Recon patroller in a nearby plot. These units are **NOT** placed by the gameplay script; they are placed automatically by the game function that places the Outpost.
 
 The gameplay script will not place more than the (adjusted) amount of units indicated, but it may place fewer if there are insufficient valid plots. Each unit placed will be the most powerful unit that Technology prerequisites and nearby Strategic Resources allow for the (adjusted) promotion class; it is therefore entirely possible for different units of the same promotion class to be placed when multiple units are indicated.
 
