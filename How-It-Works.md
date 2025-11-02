@@ -10,37 +10,41 @@ Please refer to [Advanced Setup & Host Game](https://github.com/yofabronecoforo/
 ## Hostile Villagers
 Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as a new Hostiles type within the `GoodyHuts` table of the Ingame database. Individual hostile "rewards" are configured as subtypes of this type within the `GoodyHutSubTypes` table. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary.
 
-The gameplay script can produce hostile units of many promotion classes when the necessary Technology prerequisites are satisfied, as shown in the following table. Basic units of any promotion class without an indicated Technology prerequisite can always be produced. Some of the indicated promotion classes do not have hostile subtypes configured and will not be received directly as a reward, nor will they be the primary hostile unit type after a reward, but units of these promotion classes may appear in place of other units when certain conditions are met.
-| Promotion Class | Hostile Subtypes | Minimum Turn | Technology |
-| :-: | :-: | :-: | :-: |
-| Anti-Cavalry | :white_check_mark: | 1 | Bronze Working |
-| Heavy Cavalry | :white_check_mark: | 100 | The Wheel |
-| Light Cavalry | :white_check_mark: | 100 | Horseback Riding |
-| Melee | :white_check_mark: | 1 | :x: |
-| Naval Melee | :x: | 1 | Sailing |
-| Naval Ranged | :x: | 1 | Shipbuilding |
-| Ranged | :white_check_mark: | 1 | :x: |
-| Recon | :white_check_mark: | 1 | :x: |
-| Siege | :x: | :x: | Engineering |
-| Support | :x: | :x: | Masonry |
-| Warrior Monk | :white_check_mark: | 100 | :x: |
+The gameplay script can produce hostile units of many promotion classes, as shown in the following table:
+| Promotion Class | Hostile Subtypes | Minimum Turn | Technology | Basic Unit | Strategic Resource |
+| :-: | :-: | :-: | :-: | :-: | :-: |
+| Anti-Cavalry | :white_check_mark: | 1 | Bronze Working | Spearman | :x: |
+| Heavy Cavalry | :white_check_mark: | 100 | The Wheel | Heavy Chariot | :x: |
+| Light Cavalry | :white_check_mark: | 100 | Horseback Riding | Horseman | Horses |
+| Melee | :white_check_mark: | 1 | :x: | Warrior | :x: |
+| Monk | :white_check_mark: | 100 | :x: | Warrior Monk | :x: |
+| Naval Melee | :x: | 1 | Sailing | Galley | :x: |
+| Naval Ranged | :x: | 1 | Shipbuilding | Quadrireme | :x: |
+| Ranged | :white_check_mark: | 1 | :x: | Slinger | :x: |
+| Recon | :white_check_mark: | 1 | :x: | Scout | :x: |
+| Siege | :x: | :x: | Engineering | Catapult | :x: |
+| Support | :x: | :x: | Masonry | Battering Ram | :x: |
+
+For a given promotion class, the basic unit indicated can be produced as soon as the indicated Technology prerequisite has been satisfied by the Barbarian Player; when no Technology is indicated, the basic unit is available at game start. More advanced units can be produced when the required Technologies are unlocked.
 
 >[!NOTE]
 >Bronze Working, Sailing, and Shipbuilding are in the pool of Technologies automatically granted to the Barbarian Player at the start of their first turn. To ensure that units of promotion classes which require these Technologies can be produced at any time, the gameplay script will force grant these Technologies at game start, prior to the Barbarian Player's first turn.
 
->[!NOTE]
->Beyond the indicated turns, Heavy Cavalry will fallback to Melee and Light Cavalry will fallback to Ranged when the prerequisite Technologies have not been researched by the Barbarian Player, or in the case of Light Cavalry, when a source of Horses is not available near the incident plot.
+Where a minimum Turn is indicated, hostile units of that promotion class will not be provided as a Tribal Village reward or following any non-hostile reward prior to the indicated Turn, and then only when any applicable Technology prerequisite is also met.
 
 >[!NOTE]
->The minimum turn requirements for each promotion class do not apply to hostiles after a reward.
+>When Turn and Technology requirements for a given promotion class are both met, but any applicable strategic Resource requirements are not, the gameplay script will fallback to producing either Melee or Ranged units to ensure that something is produced.
 
-For each of the above promotion classes, a hostile subtype exists with the following parameters:
+Where indicated above, multiple hostile subtypes exist with the following parameters for the indicated promotion classes:
 | Hostility Level | Default Weight | Barbarian Outpost | Maximum Units |
 | :-: | :-: | :-: | :-: |
 | Low | 55 | :x: | 1 |
 | Medium | 30 | :x: | 2 |
 | High | 15 | :x: | 3 |
 | Maximum | 5 | :white_check_mark: | 4 |
+
+>[!NOTE]
+> Units of promotion classes without configured subtypes can still be produced when certain conditions are met, but will not be the primary unit types provided.
 
 A valid plot is required for each Barbarian Outpost or hostile unit to be placed. Insufficient valid plots will reduce hostile output. Please refer to [Hostile Placement](#hostile-placement) for more information.
 
