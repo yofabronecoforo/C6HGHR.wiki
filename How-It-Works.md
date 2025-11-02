@@ -10,19 +10,23 @@ Please refer to [Advanced Setup & Host Game](https://github.com/yofabronecoforo/
 ## Hostile Villagers
 Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as a new Hostiles type within the `GoodyHuts` table of the Ingame database. Individual hostile "rewards" are configured as subtypes of this type within the `GoodyHutSubTypes` table. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary.
 
-Hostile subtypes will provide units of the promotion classes shown in the following table. For a given promotion class, the current game turn must equal or exceed the minimum turn indicated, and the indicated Technology must have been researched by the Barbarian Player.
-| Promotion Class | Minimum Turn | Technology |
-| :-: | :-: | :-: |
-| Anti-Cavalry | 1 | Bronze Working |
-| Heavy Cavalry | 100 | The Wheel |
-| Light Cavalry | 100 | Horseback Riding |
-| Melee | 1 | N/A |
-| Ranged | 1 | N/A |
-| Recon | 1 | N/A |
-| Warrior Monk | 100 | N/A |
+The gameplay script can produce hostile units of many promotion classes when the necessary Technology prerequisites are satisfied, as shown in the following table. Basic units of any promotion class without an indicated Technology prerequisite can always be produced. Some of the indicated promotion classes do not have hostile subtypes configured and will not be received directly as a reward, nor will they be the primary hostile unit type after a reward, but units of these promotion classes may appear in place of other units when certain conditions are met.
+| Promotion Class | Hostile Subtypes | Minimum Turn | Technology |
+| :-: | :-: | :-: | :-: |
+| Anti-Cavalry | :white_check_mark: | 1 | Bronze Working |
+| Heavy Cavalry | :white_check_mark: | 100 | The Wheel |
+| Light Cavalry | :white_check_mark: | 100 | Horseback Riding |
+| Melee | :white_check_mark: | 1 | :x: |
+| Naval Melee | :x: | 1 | Sailing |
+| Naval Ranged | :x: | 1 | Shipbuilding |
+| Ranged | :white_check_mark: | 1 | :x: |
+| Recon | :white_check_mark: | 1 | :x: |
+| Siege | :x: | :x: | Engineering |
+| Support | :x: | :x: | Masonry |
+| Warrior Monk | :white_check_mark: | 100 | :x: |
 
 >[!NOTE]
->Bronze Working, as well as Sailing and Shipbuilding, are automatically granted to the Barbarian Player at the start of their first turn; to ensure that Anti-Cavalry hostile rewards are available at game start, the gameplay script will force grant Bronze Working at game start.
+>Bronze Working, Sailing, and Shipbuilding are in the pool of Technologies automatically granted to the Barbarian Player at the start of their first turn. To ensure that units of promotion classes which require these Technologies can be produced at any time, the gameplay script will force grant these Technologies at game start, prior to the Barbarian Player's first turn.
 
 >[!NOTE]
 >Beyond the indicated turns, Heavy Cavalry will fallback to Melee and Light Cavalry will fallback to Ranged when the prerequisite Technologies have not been researched by the Barbarian Player, or in the case of Light Cavalry, when a source of Horses is not available near the incident plot.
