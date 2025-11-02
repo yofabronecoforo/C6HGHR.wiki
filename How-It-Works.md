@@ -10,15 +10,27 @@ Please refer to [Advanced Setup & Host Game](https://github.com/yofabronecoforo/
 ## Hostile Villagers
 Although they cannot be executed directly by the game engine, internally Hostile Villagers are configured as a new Hostiles type within the `GoodyHuts` table of the Ingame database. Individual hostile "rewards" are configured as subtypes of this type within the `GoodyHutSubTypes` table. This allows the gameplay script to act on a given subtype without having to perform any more operations than are absolutely necessary.
 
-Hostile subtypes are configured as combinations of various hostility levels and unit promotion classes, as illustrated by the following matrix:
-| Hostility Level | Anti-Cavalry | Heavy Cavalry | Light Cavalry | Melee | Ranged | Recon |
-| :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| Low | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
-| Medium | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
-| High | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
-| Maximum | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+Hostile subtypes will provide units of the promotion classes shown in the following table. For a given promotion class, the current game turn must equal or exceed the minimum turn indicated, and the indicated Technology must have been researched by the Barbarian Player.
+| Promotion Class | Minimum Turn | Technology |
+| :-: | :-: | :-: |
+| Anti-Cavalry | 1 | Bronze Working |
+| Heavy Cavalry | 100 | The Wheel |
+| Light Cavalry | 100 | Horseback Riding |
+| Melee | 1 | N/A |
+| Ranged | 1 | N/A |
+| Recon | 1 | N/A |
+| Warrior Monk | 100 | N/A |
 
-A given hostile subtype will have a default Weight, and may produce a Barbarian Outpost and up to a maximum number of units of its promotion class, all as indicated by its hostility level:
+>[!NOTE]
+>Bronze Working, as well as Sailing and Shipbuilding, are automatically granted to the Barbarian Player at the start of their first turn; to ensure that Anti-Cavalry hostile rewards are available at game start, the gameplay script will force grant Bronze Working at game start.
+
+>[!NOTE]
+>Beyond the indicated turns, Heavy Cavalry will fallback to Melee and Light Cavalry will fallback to Ranged when the prerequisite Technologies have not been researched by the Barbarian Player, or in the case of Light Cavalry, when a source of Horses is not available near the incident plot.
+
+>[!NOTE]
+>The minimum turn requirements for each promotion class do not apply to hostiles after a reward.
+
+For each of the above promotion classes, a hostile subtype exists with the following parameters:
 | Hostility Level | Default Weight | Barbarian Outpost | Maximum Units |
 | :-: | :-: | :-: | :-: |
 | Low | 55 | :x: | 1 |
@@ -66,25 +78,18 @@ With a set of arguments from each Event, the handler for Event B will then valid
 5. If the gameplay script has not halted processing on this reward due to any of the above conditionals, it will perform a [hostility check](#hostility-check) as described below.
 
 ## Hostility Check
-To hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession, villager hostility is the result of a formula that produces a pseudorandom value calculated from several factors, including, but not necessarily limited to, the following:
+Villager hostility is pseudorandom for each incident where a hostility check is indicated. Actual random numbers are not used, which will hopefully eliminate the potential for MP desync due to the possibility of multiple Players generating multiple random numbers in rapid succession. The formula which calculates villager hostility considers the [Event arguments](#ingame-events) for each incident as outlined above, as well as several additional factors, including, but not necessarily limited to, the following:
 | Hostility Factor | Value |
 | :-: | :-: |
-| `Game` | the game's random seed value |
-| `Map` | the map's random seed value |
-| `goody` | the hash of the reward Type as defined in the `GoodyHuts` table and calculated by `DB.MakeHash()` |
-| `subtype` | the hash of the reward Subtype as defined in the `GoodyHutSubTypes` table and calculated by `DB.MakeHash()` |
-| `x` | the map X-coordinate where activation occurred |
-| `y` | the map Y-coordinate where activation occurred |
-| `player` | the actual ID of the Player that received the reward |
-| `unit` | the ID of the Unit that received the reward; this will be `-1` for an activation by border expansion |
-| `combat` | when `unit > -1` this will be the combat strength of `unit`; otherwise, it will be the negative average combat strength of the current Era's group of hostile units |
-| `maxCombat` | the greatest combat strength among the current Era's group of hostile units |
-| `improvement` | the database Index of the activated Improvement |
 | `turn` | the current game Turn |
 | `difficulty` | the Difficulty level |
 | `era` | the current game/Player Era |
+| `combat` | when `unit > -1` this will be the combat strength of `unit`; otherwise, it will be the negative average combat strength of all hostile units for which Technology prerequisites are met |
+| `maxCombat` | the greatest combat strength among all hostile units for which Technology prerequisites are met |
 | `weight` | the Weight of the received reward Subtype |
 | `maxWeight` | double the greatest Weight among all Subtypes of the received reward Type |
+| `rewardsGame` | the total number of reward incidents for all Players
+| `rewardsPlayer` | the total number of reward incidents for the target Player
 | `modifier` | the value of the [Base Hostility Modifier]() setup option |
 
 The hostility check begins by calculating a `base` value:
@@ -97,13 +102,10 @@ This value is inversely proportional to `combat`. Next, a `reward` modifier is c
 - `reward = ceiling((maxWeight - weight) / 10)`
 
 This value is inversely proportional to `weight`. Next, a hostile `seed` value is calculated:
-- `seed = Game + Map`
+- `seed = ceiling(goody + subtype + (x * y) + player + rewardsPlayer + unit + combat + improvement + (rewardsGame * turn))`
 
-This value is generally static for the duration of a given game. Next, a hostile `divisor` is calculated:
-- `divisor = goody + subtype + x + y + player + unit + improvement + turn`
-
-This value is generally unique for any given reward incident. Next, `seed` is divided by `divisor`, and the remainder of that operation is divided by the difference between the internal hostility `threshold` value and one; one is then added to the remainder of that operation to obtain a `random` modifier value in the range of `1 < random < (threshold - 1)`:
-- `random = (seed % divisor) % (threshold - 1) + 1`
+This value is generally unique for any given reward incident. Next, one is subtracted from the internal hostility `threshold` value, and `seed` is then divided by that value; one is then added to the remainder of that operation to obtain a `random` modifier value in the range of `1 < random < (threshold - 1)`:
+- `random = seed % (threshold - 1) + 1`
 
 Finally, villager `hostility` is calculated:
 - `hostility = base + modifier + discovery + reward + random`
@@ -136,11 +138,12 @@ When placing a unit, if the gameplay script selects a Water plot, the promotion 
 | Melee | :white_check_mark: | :x: |
 | Ranged | :x: | :white_check_mark: |
 | Recon | :x: | :white_check_mark: |
+| Warrior Monk | :white_check_mark: | :x: |
 
 The gameplay script will attempt to place any hostile units in valid plots up to three (3) plots away from the target plot, beginning with plots directly adjacent to the target plot and working outward.
 
 If indicated, the gameplay script will attempt to place a Barbarian Outpost in the outermost ring of valid plots **BEFORE** attempting to place any units; if it fails to place an Outpost, it will instead increase its target unit output by one (1) unit.
 
-The gameplay script will not place more than the (adjusted) amount of units indicated, but it may place fewer if there are insufficient valid plots. Each unit placed will be appropriate for the (adjusted) promotion class and current Era, after considering Technology prerequisites and nearby Strategic Resources.
+The gameplay script will not place more than the (adjusted) amount of units indicated, but it may place fewer if there are insufficient valid plots. Each unit placed will be the most powerful unit that Technology prerequisites and nearby Strategic Resources allow for the (adjusted) promotion class; it is therefore entirely possible for different units of the same promotion class to be placed when multiple units are indicated.
 
 When hostile placement is triggered by a human Player, that Player will receive an ingame Notification for each unit and/or Outpost placed.
